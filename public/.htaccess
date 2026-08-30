@@ -1,0 +1,14 @@
+Options -Indexes
+RewriteEngine On
+
+# RewriteBase автоматично визначається.
+# Для virtual host (bookstore.test) — залиште /
+# Для підпапки (localhost/bookstore/public) — змініть на /bookstore/public/
+RewriteBase /
+
+# Дозволяємо реальні файли та папки (css, js, images)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Всі інші запити — через index.php
+RewriteRule ^(.*)$ index.php [QSA,L]
