@@ -3,6 +3,8 @@
 -- База даних MySQL
 -- ============================================================
 
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS bookstore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE bookstore;
 
@@ -37,7 +39,7 @@ CREATE TABLE IF NOT EXISTS authors (
     name VARCHAR(150) NOT NULL,
     bio TEXT,
     photo VARCHAR(255),
-    birth_year YEAR,
+    birth_year SMALLINT,
     country VARCHAR(100),
     is_active TINYINT(1) DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -58,7 +60,7 @@ CREATE TABLE IF NOT EXISTS books (
     old_price DECIMAL(10,2) DEFAULT NULL,
     stock_qty INT DEFAULT 0,
     pages INT,
-    year_published YEAR,
+    year_published SMALLINT,
     language VARCHAR(50) DEFAULT 'Українська',
     publisher VARCHAR(150),
     rating DECIMAL(3,2) DEFAULT 0.00,
@@ -170,11 +172,10 @@ CREATE TABLE IF NOT EXISTS reviews (
 
 -- ============================================================
 -- АДМІНІСТРАТОРИ
--- Після імпорту SQL ОБОВ'ЯЗКОВО відкрийте у браузері:
---   http://bookstore.test/setup.php
--- Це встановить паролі коректно для вашого PHP-сервера.
--- Логін: admin    Пароль: admin123
--- Логін: editor   Пароль: admin123
+-- Після імпорту SQL виконайте в корені проєкту:
+--   php database/setup.php
+-- Скрипт встановить випадкові паролі для тестових акаунтів
+-- і покаже їх у терміналі.
 -- ============================================================
 INSERT INTO admins (username, password, email, full_name) VALUES
 ('admin',  'SETUP_REQUIRED', 'admin@bookstore.ua',  'Адміністратор'),
