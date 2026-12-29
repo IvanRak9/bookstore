@@ -31,19 +31,19 @@
   </div>
 </div>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!getCart().length) { window.location = '<?= SITE_URL ?>/cart'; return; }
+  document.getElementById('checkoutForm').addEventListener('submit', () => {
+    // Кошик очищається на сторінці успішного замовлення
+    document.getElementById('cartDataInput').value = JSON.stringify(getCart());
+  });
+  await refreshCartPrices('<?= SITE_URL ?>');
   const cart = getCart();
-  if (!cart.length) { window.location = '<?= SITE_URL ?>/cart'; return; }
   const items = document.getElementById('checkoutItems');
   items.innerHTML = cart.map(i =>
     `<div class="checkout-item"><span>${i.title} × ${i.qty}</span><span>${(i.price*i.qty).toFixed(2)} грн</span></div>`
   ).join('');
   const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
   document.getElementById('checkoutTotal').textContent = total.toFixed(2) + ' грн';
-  document.getElementById('checkoutForm').addEventListener('submit', function(e) {
-    document.getElementById('cartDataInput').value = JSON.stringify(getCart());
-    // Clear cart after submit (after form data is captured)
-    setTimeout(() => saveCart([]), 100);
-  });
 });
 </script>

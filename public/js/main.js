@@ -88,6 +88,18 @@
 function getCart() { try { return JSON.parse(localStorage.getItem('bk_cart') || '[]'); } catch { return []; } }
 function saveCart(c) { localStorage.setItem('bk_cart', JSON.stringify(c)); }
 
+// Оновлює ціни в кошику, якщо вони змінилися в магазині
+async function refreshCartPrices(siteUrl) {
+  const ids = getCart().map(i => i.id);
+  if (!ids.length) return;
+  try {
+    const res = await fetch(siteUrl + '/api/cart?ids=' + ids.join(','));
+    const { books } = await res.json();
+    const prices = new Map(books.map(b => [Number(b.id), parseFloat(b.price)]));
+    saveCart(getCart().map(i => prices.has(Number(i.id)) ? { ...i, price: prices.get(Number(i.id)) } : i));
+  } catch { /* немає зв'язку: лишаємо збережені ціни, суму все одно рахує сервер */ }
+}
+
 function addToCart(id, title, price) {
   const cart = getCart();
   const item = cart.find(i => i.id === id);

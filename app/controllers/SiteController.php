@@ -131,34 +131,25 @@ class SiteController extends BaseController {
     public function checkout(): void {
         if ($this->isPost()) {
             $cartJson  = $this->post('cart_data');
-            $cartItems = json_decode($cartJson, true) ?? [];
-            if (empty($cartItems)) {
+            $cartItems = json_decode($cartJson, true);
+            if (!is_array($cartItems) || !$cartItems) {
                 $this->render('public/cart', ['checkoutError' => 'Кошик порожній'], false);
                 return;
             }
-            // Формуємо замовлення
-            $total = array_sum(array_map(fn($i) => $i['price'] * $i['qty'], $cartItems));
-            $orderNumber = 'ORD-' . date('Y') . '-' . strtoupper(substr(md5(uniqid()), 0, 6));
-            $db = Database::getInstance();
-            $orderId = $db->insert('orders', [
-                'order_number'    => $orderNumber,
-                'user_id'         => $_SESSION['user_id'] ?? null,
-                'customer_name'   => $this->sanitize($this->post('name')),
-                'customer_email'  => $this->sanitize($this->post('email')),
-                'customer_phone'  => $this->sanitize($this->post('phone')),
-                'delivery_address'=> $this->sanitize($this->post('address')),
-                'total_amount'    => $total,
-                'payment_method'  => $this->sanitize($this->post('payment', 'cash')),
-                'notes'           => $this->sanitize($this->post('notes')),
-                'status'          => 'new',
-            ]);
-            foreach ($cartItems as $item) {
-                $db->insert('order_items', [
-                    'order_id' => $orderId,
-                    'book_id'  => (int)$item['id'],
-                    'quantity' => (int)$item['qty'],
-                    'price'    => (float)$item['price'],
+            // Ціни беремо з бази: дані з браузера покупець може змінити
+            try {
+                ['orderNumber' => $orderNumber, 'total' => $total] = (new OrderModel())->createFromCart($cartItems, [
+                    'user_id'         => $_SESSION['user_id'] ?? null,
+                    'customer_name'   => $this->sanitize($this->post('name')),
+                    'customer_email'  => $this->sanitize($this->post('email')),
+                    'customer_phone'  => $this->sanitize($this->post('phone')),
+                    'delivery_address'=> $this->sanitize($this->post('address')),
+                    'payment_method'  => $this->sanitize($this->post('payment', 'cash')),
+                    'notes'           => $this->sanitize($this->post('notes')),
                 ]);
+            } catch (InvalidArgumentException $e) {
+                $this->render('public/cart', ['checkoutError' => $e->getMessage()], false);
+                return;
             }
             $this->render('public/checkout_success', compact('orderNumber', 'total'), false);
             return;

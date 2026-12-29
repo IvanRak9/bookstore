@@ -177,6 +177,72 @@ class OrderModel extends BaseModel {
         return $stats;
     }
 
+    /**
+     * Створює замовлення з кошика. З браузера беремо лише ID книг і кількість,
+     * а ціну та наявність перевіряємо в базі.
+     *
+     * @throws InvalidArgumentException якщо кошик не можна оформити
+     */
+    public function createFromCart(array $cartItems, array $customer): array {
+        $quantities = [];
+        foreach ($cartItems as $item) {
+            $id  = is_array($item) ? filter_var($item['id'] ?? null, FILTER_VALIDATE_INT) : false;
+            $qty = is_array($item) ? filter_var($item['qty'] ?? null, FILTER_VALIDATE_INT) : false;
+            if (!$id || !$qty || $id < 1 || $qty < 1 || $qty > 10000) {
+                throw new InvalidArgumentException('Некоректні дані кошика');
+            }
+            $quantities[$id] = ($quantities[$id] ?? 0) + $qty;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($quantities), '?'));
+        $rows = $this->db->fetchAll(
+            "SELECT id, title, price, stock_qty FROM books WHERE id IN ($placeholders) AND is_active=1",
+            array_keys($quantities)
+        );
+        $books = array_column($rows, null, 'id');
+
+        $total = 0;
+        foreach ($quantities as $id => $qty) {
+            if (!isset($books[$id])) {
+                throw new InvalidArgumentException('Однієї з книг більше немає в продажу. Видаліть її з кошика');
+            }
+            if ($qty > $books[$id]['stock_qty']) {
+                throw new InvalidArgumentException(
+                    "«{$books[$id]['title']}»: у наявності {$books[$id]['stock_qty']} шт. Змініть кількість"
+                );
+            }
+            $total += $books[$id]['price'] * $qty;
+        }
+        $total = round($total, 2);
+
+        $orderNumber = 'ORD-' . date('Y') . '-' . strtoupper(substr(md5(uniqid()), 0, 6));
+
+        // Замовлення і його товари зберігаються разом або не зберігаються зовсім
+        $pdo = $this->db->getConnection();
+        $pdo->beginTransaction();
+        try {
+            $orderId = $this->db->insert('orders', $customer + [
+                'order_number' => $orderNumber,
+                'total_amount' => $total,
+                'status'       => 'new',
+            ]);
+            foreach ($quantities as $id => $qty) {
+                $this->db->insert('order_items', [
+                    'order_id' => $orderId,
+                    'book_id'  => $id,
+                    'quantity' => $qty,
+                    'price'    => $books[$id]['price'],
+                ]);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+
+        return ['orderNumber' => $orderNumber, 'total' => $total];
+    }
+
     public function updateStatus(int $id, string $status): int {
         return $this->update($id, ['status' => $status]);
     }

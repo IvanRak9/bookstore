@@ -1,6 +1,7 @@
 <?php $pageTitle = 'Кошик'; ?>
 <div class="page-banner"><div class="container"><h1>🛒 Кошик</h1></div></div>
 <div class="container py-4">
+  <?php if (!empty($checkoutError)): ?><div class="alert alert-error"><?= htmlspecialchars($checkoutError) ?></div><?php endif; ?>
   <div class="cart-layout">
     <div class="cart-items" id="cartItems">
       <div class="empty-cart-msg" id="emptyCart" style="display:none">
@@ -18,7 +19,11 @@
   </div>
 </div>
 <script>
-document.addEventListener('DOMContentLoaded', () => renderCart());
+document.addEventListener('DOMContentLoaded', async () => {
+  renderCart();
+  await refreshCartPrices('<?= SITE_URL ?>');
+  renderCart();
+});
 
 function renderCart() {
   const cart = getCart();
